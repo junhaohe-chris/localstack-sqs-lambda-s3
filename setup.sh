@@ -31,3 +31,28 @@ else
   aws_local s3api create-bucket --bucket order-bucket
   echo "Created S3 bucket order-bucket."
 fi
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+(
+  cd "${SCRIPT_DIR}"
+  zip -q lambda.zip lambda.py
+)
+echo "Packaged lambda.zip from lambda.py."
+
+if aws_local lambda get-function --function-name process-order >/dev/null 2>&1; then
+  echo "Lambda function process-order already exists, skipping."
+else
+  aws_local lambda create-function \
+    --function-name process-order \
+    --runtime python3.12 \
+    --handler lambda.lambda_handler \
+    --role arn:aws:iam::000000000000:role/lambda-role \
+    --timeout 30 \
+    --zip-file "fileb://${SCRIPT_DIR}/lambda.zip"
+  echo "Created Lambda function process-order."
+fi
+
+echo "Waiting for process-order to become Active ..."
+aws_local lambda wait function-active-v2 --function-name process-order
+echo "Lambda function process-order is Active."
+

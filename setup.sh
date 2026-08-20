@@ -56,3 +56,27 @@ echo "Waiting for process-order to become Active ..."
 aws_local lambda wait function-active-v2 --function-name process-order
 echo "Lambda function process-order is Active."
 
+QUEUE_URL="$(aws_local sqs get-queue-url --queue-name order-queue --query 'QueueUrl' --output text)"
+QUEUE_ARN="$(aws_local sqs get-queue-attributes \
+  --queue-url "${QUEUE_URL}" \
+  --attribute-names QueueArn \
+  --query 'Attributes.QueueArn' \
+  --output text)"
+echo "order-queue ARN: ${QUEUE_ARN}"
+
+EXISTING_MAPPING_UUID="$(aws_local lambda list-event-source-mappings \
+  --function-name process-order \
+  --query "EventSourceMappings[?EventSourceArn=='${QUEUE_ARN}'].UUID | [0]" \
+  --output text)"
+
+if [ "${EXISTING_MAPPING_UUID}" != "None" ] && [ -n "${EXISTING_MAPPING_UUID}" ]; then
+  echo "Event source mapping for order-queue already exists (${EXISTING_MAPPING_UUID}), skipping."
+else
+  aws_local lambda create-event-source-mapping \
+    --function-name process-order \
+    --event-source-arn "${QUEUE_ARN}" \
+    --batch-size 1 \
+    --enabled
+  echo "Created event source mapping from order-queue to process-order."
+fi
+

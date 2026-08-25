@@ -36,10 +36,12 @@ QUEUE_ARN="$(
   --attribute-names QueueArn \
   --query 'Attributes.QueueArn' \
   --output text
-  )
+  )"
 
 aws_local lambda create-event-source-mapping \
   --function-name process-order \
   --event-source-arn "${QUEUE_ARN}" \
   --batch-size 1 \
   --enabled
+
+

@@ -10,7 +10,7 @@ aws_local() {
   aws --endpoint-url="${ENDPOINT_URL}" "$@"
 }
 
-id="${ORDER_ID:-order-$(date +%s)}"
+id="${ORDER_ID:-order-$(date +%Y%m%d-%H%M%S)}"
 
 aws_local sqs send-message \
   --queue-url "$(aws_local sqs get-queue-url \

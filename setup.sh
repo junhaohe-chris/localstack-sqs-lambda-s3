@@ -27,21 +27,15 @@ aws_local lambda create-function \
   --timeout 30 \
   --zip-file "fileb://$(pwd)/lambda.zip"
 
-QUEUE_ARN="$(
-  aws_local sqs get-queue-attributes \
-  --queue-url "$(aws_local sqs get-queue-url \
-    --queue-name order-queue \
-    --query QueueUrl \
-    --output text)" \
-  --attribute-names QueueArn \
-  --query 'Attributes.QueueArn' \
-  --output text
-  )"
-
 aws_local lambda create-event-source-mapping \
   --function-name process-order \
-  --event-source-arn "${QUEUE_ARN}" \
+  --event-source-arn "$(aws_local sqs get-queue-attributes \
+    --queue-url "$(aws_local sqs get-queue-url \
+      --queue-name order-queue \
+      --query QueueUrl \
+      --output text)" \
+    --attribute-names QueueArn \
+    --query 'Attributes.QueueArn' \
+    --output text)" \
   --batch-size 1 \
   --enabled
-
-

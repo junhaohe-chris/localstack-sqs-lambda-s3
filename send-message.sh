@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-set -euo pipefail
 
 export AWS_ACCESS_KEY_ID=test 
 export AWS_SECRET_ACCESS_KEY=test
@@ -12,7 +11,6 @@ aws_local() {
 }
 
 id="${ORDER_ID:-order-$(date +%s)}"
-key="orders/$id.json"
 
 aws_local sqs send-message \
   --queue-url "$(aws_local sqs get-queue-url \
